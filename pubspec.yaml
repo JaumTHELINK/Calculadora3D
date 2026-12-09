@@ -16,6 +16,7 @@ dependencies:
   google_sign_in: ^6.2.1
   googleapis: ^13.2.0
   http: ^1.2.0
+  supabase_flutter: ^2.8.0
 
 dev_dependencies:
   flutter_test:

@@ -357,7 +357,7 @@ class FinanceiroService {
     if (model.multiCor && model.cores.isNotEmpty) {
       for (final cor in model.cores) {
         final material = cor.material.trim();
-        final peso = cor.pesoGramas * quantidade;
+        final peso = (cor.pesoGramas / model.pecas) * quantidade;
         if (material.isEmpty || peso <= 0) continue;
         necessidade[material] = (necessidade[material] ?? 0) + peso;
       }

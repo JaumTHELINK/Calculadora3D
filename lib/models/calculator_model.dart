@@ -99,6 +99,9 @@ class CalculatorModel {
   String materialSelecionado = 'PLA';
   double custoPorKg = 110.0, pesoGramas = 0.0;
   bool multiCor = false;
+  // Quantas peças o fatiador colocou na placa. Peso e tempo informados
+  // passam a ser os TOTAIS da placa; o custo é dividido por esse número.
+  int pecasNoFatiamento = 1;
   List<CorFilamento> cores = [];
   double tempoImpressaoHoras = 0.0,
       tempoMaoDeObraMinutos = 0.0,
@@ -111,20 +114,29 @@ class CalculatorModel {
 
   CalculatorModel();
 
-  double get custoMaterial {
+  int get pecas => pecasNoFatiamento < 1 ? 1 : pecasNoFatiamento;
+
+  // Totais da PLACA inteira (valores vindos do fatiador).
+  double get custoMaterialPlaca {
     if (multiCor) return cores.fold(0.0, (s, c) => s + c.custo);
     if (custoPorKg <= 0 || pesoGramas <= 0) return 0.0;
     return (pesoGramas / 1000.0) * custoPorKg;
   }
 
-  double get pesoTotal =>
+  double get pesoPlaca =>
       multiCor ? cores.fold(0.0, (s, c) => s + c.pesoGramas) : pesoGramas;
-  double get custoEnergia =>
+  double get custoEnergiaPlaca =>
       (potenciaImpressoraWatts <= 0 || tempoImpressaoHoras <= 0)
           ? 0.0
           : (potenciaImpressoraWatts / 1000.0) *
               tempoImpressaoHoras *
               tarifaEnergia;
+
+  // Valores POR PEÇA (total da placa dividido pelo nº de peças).
+  double get custoMaterial => custoMaterialPlaca / pecas;
+  double get pesoTotal => pesoPlaca / pecas;
+  double get tempoPorPecaHoras => tempoImpressaoHoras / pecas;
+  double get custoEnergia => custoEnergiaPlaca / pecas;
   double get custoMaoDeObra =>
       (tempoMaoDeObraMinutos <= 0 || valorHoraMaoDeObra <= 0)
           ? 0.0
@@ -165,6 +177,8 @@ class CalculatorModel {
   double get precoPersonalizadoComIVA =>
       precoComMargemEIVA(margemPersonalizada);
 
+  // Lote: material/energia vêm da placa (já divididos por peça), então
+  // multiplicar por qtd continua correto quando as peças vêm do fatiador.
   double custoLote(int qtd) => custoTotalSemMargem * qtd;
   double materialLote(int qtd) => custoMaterial * qtd;
   double receitaLote(int qtd, double margem) =>
@@ -176,6 +190,7 @@ class CalculatorModel {
         'custoPorKg': custoPorKg,
         'pesoGramas': pesoGramas,
         'multiCor': multiCor,
+        'pecasNoFatiamento': pecasNoFatiamento,
         'cores': cores.map((c) => c.toJson()).toList(),
         'tempoImpressaoHoras': tempoImpressaoHoras,
         'tempoMaoDeObraMinutos': tempoMaoDeObraMinutos,
@@ -198,6 +213,7 @@ class CalculatorModel {
     m.custoPorKg = (j['custoPorKg'] ?? 110.0).toDouble();
     m.pesoGramas = (j['pesoGramas'] ?? 0.0).toDouble();
     m.multiCor = j['multiCor'] ?? false;
+    m.pecasNoFatiamento = ((j['pecasNoFatiamento'] ?? 1) as num).toInt();
     m.cores = (j['cores'] as List<dynamic>? ?? [])
         .map((c) => CorFilamento.fromJson(c as Map<String, dynamic>))
         .toList();

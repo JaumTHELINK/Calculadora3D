@@ -5,6 +5,8 @@ import '../services/preferencias_service.dart';
 import '../services/backup_service.dart';
 import '../widgets/section_card.dart';
 import 'backup_screen.dart';
+import 'sync_screen.dart';
+import '../services/sync_service.dart';
 
 /// Tela de configurações do aplicativo.
 ///
@@ -147,6 +149,48 @@ class _ConfiguracoesScreenState extends State<ConfiguracoesScreen> {
           : SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 40),
               child: Column(children: [
+                // Sincronização banner
+                GestureDetector(
+                  onTap: () async {
+                    await Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                            builder: (_) => const SyncScreen()));
+                    if (mounted) setState(() {});
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.all(14),
+                    margin: const EdgeInsets.only(bottom: 14),
+                    decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                            colors: [Color(0xFF059669), Color(0xFF34D399)]),
+                        borderRadius: BorderRadius.circular(14)),
+                    child: Row(children: [
+                      const Icon(Icons.cloud_sync_rounded,
+                          color: Colors.white, size: 22),
+                      const SizedBox(width: 12),
+                      Expanded(
+                          child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                            const Text('Sincronização (celular + PC)',
+                                style: TextStyle(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 14)),
+                            Text(
+                                SyncService.logado
+                                    ? 'Conectado: ${SyncService.email}'
+                                    : 'Toque para configurar',
+                                style: const TextStyle(
+                                    color: Colors.white70, fontSize: 12)),
+                          ])),
+                      const Icon(Icons.chevron_right_rounded,
+                          color: Colors.white),
+                    ]),
+                  ),
+                ),
+
                 // Backup banner
                 GestureDetector(
                   onTap: () => Navigator.push(context,

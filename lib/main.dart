@@ -4,9 +4,11 @@ import 'screens/calculator_screen.dart';
 import 'screens/financeiro_screen.dart';
 import 'screens/pedidos_screen.dart';
 import 'services/backup_service.dart';
+import 'services/sync_service.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await SyncService.iniciar();
   SystemChrome.setPreferredOrientations(
       [DeviceOrientation.portraitUp, DeviceOrientation.portraitDown]);
   runApp(const Impressao3DApp());
@@ -65,10 +67,12 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     // Tenta login silencioso ao abrir
     BackupService.signInSilently();
+    SyncService.versaoDados.addListener(_aoReceberDadosDaNuvem);
   }
 
   @override
   void dispose() {
+    SyncService.versaoDados.removeListener(_aoReceberDadosDaNuvem);
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -81,13 +85,20 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       Future.delayed(const Duration(milliseconds: 500), () {
         BackupService.fazerBackup();
       });
+      SyncService.sincronizar();
       return;
     }
 
     if (state == AppLifecycleState.resumed) {
+      SyncService.sincronizar();
       _recarregarFinanceiroSeAtivo();
       _recarregarPedidosSeAtivo();
     }
+  }
+
+  void _aoReceberDadosDaNuvem() {
+    _financeiroKey.currentState?.recarregarDados();
+    _pedidosKey.currentState?.recarregarDados();
   }
 
   void _recarregarFinanceiroSeAtivo() {
