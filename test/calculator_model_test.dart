@@ -63,4 +63,30 @@ void main() {
       expect(model.precoComMargemEIVA(50), closeTo(22.0, 0.0001));
     });
   });
+
+  group('Peças no fatiamento', () {
+    test('divide material e energia da placa pelo número de peças', () {
+      final model = CalculatorModel()
+        ..custoPorKg = 100
+        ..pesoGramas = 400 // total da placa
+        ..potenciaImpressoraWatts = 200
+        ..tarifaEnergia = 1
+        ..tempoImpressaoHoras = 10 // total da placa
+        ..pecasNoFatiamento = 20;
+
+      expect(model.custoMaterialPlaca, closeTo(40.0, 0.0001));
+      expect(model.custoMaterial, closeTo(2.0, 0.0001));
+      expect(model.custoEnergia, closeTo(0.1, 0.0001));
+      expect(model.pesoTotal, closeTo(20.0, 0.0001));
+      expect(model.custoLote(20), closeTo(42.0, 0.0001));
+    });
+
+    test('valor inválido vira 1 e persiste no JSON', () {
+      final model = CalculatorModel()..pecasNoFatiamento = 0;
+      expect(model.pecas, 1);
+      final m2 = CalculatorModel.fromJson(
+          (CalculatorModel()..pecasNoFatiamento = 8).toJson());
+      expect(m2.pecasNoFatiamento, 8);
+    });
+  });
 }

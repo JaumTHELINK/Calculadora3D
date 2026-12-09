@@ -48,6 +48,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
   final _margemCtrl = TextEditingController(text: '50');
   final _precoAlvoCtrl = TextEditingController();
   final _qtdLoteCtrl = TextEditingController(text: '1');
+  final _pecasPlacaCtrl = TextEditingController(text: '1');
 
   final List<TextEditingController> _corNomeCtrlList = [];
   final List<TextEditingController> _corPesoCtrlList = [];
@@ -95,7 +96,8 @@ class _CalculatorScreenState extends State<CalculatorScreen>
       _depreciacaoCtrl,
       _margemCtrl,
       _precoAlvoCtrl,
-      _qtdLoteCtrl
+      _qtdLoteCtrl,
+      _pecasPlacaCtrl
     ]) {
       c.dispose();
     }
@@ -363,6 +365,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
     setState(() {
       _model.nomePeca = _nomePecaCtrl.text;
       _model.custoPorKg = double.tryParse(_custoPorKgCtrl.text) ?? 0;
+      _model.pecasNoFatiamento = int.tryParse(_pecasPlacaCtrl.text) ?? 1;
       _model.pesoGramas = double.tryParse(_pesoCtrl.text) ?? 0;
       _model.tempoImpressaoHoras = double.tryParse(_tempoHrsCtrl.text) ?? 0;
       _model.tempoMaoDeObraMinutos =
@@ -495,6 +498,8 @@ class _CalculatorScreenState extends State<CalculatorScreen>
                           _precoAlvoCtrl.clear();
                           _qtdLoteCtrl.text = '1';
                           _qtdLote = 1;
+                          _pecasPlacaCtrl.text = '1';
+                          _model.pecasNoFatiamento = 1;
                           for (var p in _model.plataformas) {
                             p.ativa = false;
                           }
@@ -510,6 +515,8 @@ class _CalculatorScreenState extends State<CalculatorScreen>
     setState(() {
       _nomePecaCtrl.text = m.nomePeca;
       _custoPorKgCtrl.text = _fmtP(m.custoPorKg);
+      _pecasPlacaCtrl.text = m.pecas.toString();
+      _model.pecasNoFatiamento = m.pecas;
       _pesoCtrl.text = m.pesoGramas > 0 ? _fmtP(m.pesoGramas) : '';
       _tempoHrsCtrl.text =
           m.tempoImpressaoHoras > 0 ? m.tempoImpressaoHoras.toString() : '';
@@ -798,6 +805,43 @@ class _CalculatorScreenState extends State<CalculatorScreen>
                 onChanged: (_) => _update())),
         const SizedBox(height: 12),
 
+        // Fatiamento (placa)
+        SectionCard(
+            icon: Icons.grid_view_rounded,
+            title: 'Fatiamento (placa do fatiador)',
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              InputField(
+                  controller: _pecasPlacaCtrl,
+                  label: 'Quantas peças tem na placa?',
+                  hint: '1',
+                  suffix: 'peças',
+                  keyboardType: TextInputType.number,
+                  onChanged: (_) => _update()),
+              const SizedBox(height: 6),
+              Text(
+                  _model.pecas > 1
+                      ? 'Informe abaixo o peso e o tempo TOTAIS da placa (como o fatiador mostra). O app divide por ${_model.pecas} e usa o custo de material e energia por peça. Mão de obra, hardware, embalagem, extras e depreciação continuam sendo por peça.'
+                      : 'Deixe 1 para uma peça só. Com várias peças na mesma placa (ex.: 20 chaveiros), use os totais do fatiador: as trocas de cor/purga ficam diluídas.',
+                  style: const TextStyle(fontSize: 11, color: Colors.grey)),
+              if (_model.pecas > 1 && _model.pesoPlaca > 0)
+                Padding(
+                    padding: const EdgeInsets.only(top: 10),
+                    child: Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 14, vertical: 10),
+                        decoration: BoxDecoration(
+                            color: const Color(0xFF6C3CE1).withOpacity(0.07),
+                            borderRadius: BorderRadius.circular(10)),
+                        child: Text(
+                            'Por peça: ${_model.pesoTotal.toStringAsFixed(1)}g · ${_model.tempoPorPecaHoras.toStringAsFixed(2)}h · material R\$ ${_model.custoMaterial.toStringAsFixed(2)} · energia R\$ ${_model.custoEnergia.toStringAsFixed(2)}',
+                            style: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: Color(0xFF6C3CE1))))),
+            ])),
+        const SizedBox(height: 12),
+
         // Filamento
         SectionCard(
             icon: Icons.water_drop_outlined,
@@ -893,7 +937,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
                 const SizedBox(height: 12),
                 InputField(
                     controller: _pesoCtrl,
-                    label: 'Peso da peça (g)',
+                    label: _model.pecas > 1 ? 'Peso total da placa (g)' : 'Peso da peça (g)',
                     hint: '0',
                     suffix: 'g',
                     onChanged: (_) => _update()),
@@ -930,10 +974,10 @@ class _CalculatorScreenState extends State<CalculatorScreen>
                           child: Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                const Text('Peso total',
+                                Text(_model.pecas > 1 ? 'Peso total da placa' : 'Peso total',
                                     style: TextStyle(
                                         fontSize: 13, color: Colors.grey)),
-                                Text('${_model.pesoTotal.toStringAsFixed(1)}g',
+                                Text('${_model.pesoPlaca.toStringAsFixed(1)}g',
                                     style: const TextStyle(
                                         fontWeight: FontWeight.w700,
                                         color: Color(0xFF8B5CF6))),
@@ -949,7 +993,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
             child: Column(children: [
               InputField(
                   controller: _tempoHrsCtrl,
-                  label: 'Tempo de impressão (horas)',
+                  label: _model.pecas > 1 ? 'Tempo total da placa (horas)' : 'Tempo de impressão (horas)',
                   hint: 'Ex: 3.8',
                   suffix: 'h',
                   onChanged: (_) => _update()),
@@ -1321,7 +1365,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
                     accent: const Color(0xFF8B5CF6))),
             const SizedBox(width: 8),
             Expanded(
-                child: _miniTF(_corPesoCtrlList[i], 'Peso (g)', null,
+                child: _miniTF(_corPesoCtrlList[i], _model.pecas > 1 ? 'Peso placa (g)' : 'Peso (g)', null,
                     suffix: 'g', borderColor: const Color(0xFF8B5CF6))),
             const SizedBox(width: 8),
             Expanded(
@@ -1393,9 +1437,12 @@ class _CalculatorScreenState extends State<CalculatorScreen>
                     style:
                         const TextStyle(color: Colors.white70, fontSize: 13)),
               Text(
-                  _model.multiCor
-                      ? '🎨 Multi-cor · ${_model.pesoTotal.toStringAsFixed(1)}g'
-                      : '🧵 ${_model.materialSelecionado} · ${_model.pesoGramas.toStringAsFixed(0)}g${_model.tempoImpressaoHoras > 0 ? ' · ${_model.tempoImpressaoHoras.toStringAsFixed(1)}h' : ''}',
+                  (_model.multiCor
+                          ? '🎨 Multi-cor · ${_model.pesoTotal.toStringAsFixed(1)}g'
+                          : '🧵 ${_model.materialSelecionado} · ${_model.pesoTotal.toStringAsFixed(_model.pecas > 1 ? 1 : 0)}g${_model.tempoImpressaoHoras > 0 ? ' · ${_model.tempoPorPecaHoras.toStringAsFixed(_model.pecas > 1 ? 2 : 1)}h' : ''}') +
+                      (_model.pecas > 1
+                          ? ' por peça · placa de ${_model.pecas} peças'
+                          : ''),
                   style: const TextStyle(color: Colors.white70, fontSize: 13)),
               if (temPlat)
                 Text(
